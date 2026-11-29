@@ -5,10 +5,10 @@ import json
 import os
 import shutil
 import socket
+import tempfile
 import threading
 import time
 import unittest
-import uuid
 from contextlib import redirect_stdout
 from http.client import HTTPConnection
 from unittest.mock import patch
@@ -51,10 +51,7 @@ from megacache.server import MegaCacheServer
 
 class _Artifacts:
     def setUp(self):
-        self.directory = os.path.join(
-            os.getcwd(), ".test-events-{}".format(uuid.uuid4().hex)
-        )
-        os.mkdir(self.directory)
+        self.directory = tempfile.mkdtemp(prefix="megacache-test-events-")
         self.state_path = os.path.join(self.directory, "state.json")
 
     def tearDown(self):

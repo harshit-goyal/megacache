@@ -1,4 +1,6 @@
 import os
+import shutil
+import tempfile
 import unittest
 from unittest import mock
 
@@ -268,10 +270,13 @@ class IntelligenceTests(unittest.TestCase):
         self.assertEqual("cost", result["eviction"]["policy"])
         self.assertEqual(1, len(result["eviction"]["proposed_evicted"]))
 
+    def _scratch_directory(self):
+        directory = tempfile.mkdtemp(prefix="megacache-test-intelligence-")
+        self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
+        return directory
+
     def test_experiment_rolls_back_and_persists_auditable_decision(self):
-        path = os.path.join(
-            os.getcwd(), ".test-intelligence-state-{}.json".format(os.getpid())
-        )
+        path = os.path.join(self._scratch_directory(), "state.json")
         try:
             cache = CacheIntelligence(
                 CacheEngine(),
@@ -324,9 +329,7 @@ class IntelligenceTests(unittest.TestCase):
                 pass
 
     def test_rollback_persistence_failure_is_fail_safe_and_non_fatal(self):
-        path = os.path.join(
-            os.getcwd(), ".test-intelligence-failure-{}.json".format(os.getpid())
-        )
+        path = os.path.join(self._scratch_directory(), "state.json")
         cache = CacheIntelligence(
             CacheEngine(),
             enabled=True,
