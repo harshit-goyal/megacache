@@ -3,6 +3,7 @@
 import base64
 import json
 import logging
+import math
 import time
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -41,6 +42,8 @@ LOG = logging.getLogger("megacache")
 
 class MegaCacheServer(TLSRequestMixin, ThreadingHTTPServer):
     daemon_threads = False
+    # The socketserver default of 5 resets clients that connect in a burst.
+    request_queue_size = 128
 
     def __init__(self, address: tuple, config: Config, engine: StorageBackend):
         self.initialize_transport()
@@ -1107,7 +1110,9 @@ class MegaCacheHandler(BaseHTTPRequestHandler):
         self._send(
             status,
             json.dumps(
-                self._json_compatible(value), separators=(",", ":")
+                self._json_compatible(value),
+                separators=(",", ":"),
+                allow_nan=False,
             ).encode("utf-8"),
             "application/json",
         )
@@ -1123,6 +1128,9 @@ class MegaCacheHandler(BaseHTTPRequestHandler):
             return {key: cls._json_compatible(item) for key, item in value.items()}
         if isinstance(value, (list, tuple)):
             return [cls._json_compatible(item) for item in value]
+        if isinstance(value, float) and not math.isfinite(value):
+            # JSON has no Infinity; an entry without a deadline reports null.
+            return None
         return value
 
     def _send(self, status: int, payload: bytes, content_type: str) -> None:

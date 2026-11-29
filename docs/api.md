@@ -26,6 +26,9 @@ change the tenant used for cache commands.
 
 Returns `200` for fresh or stale values and `404` for a miss.
 
+An entry without a deadline, such as one written by a plain RESP `SET`,
+reports `"expires_in_seconds": null`.
+
 Values written as binary strings through RESP are represented over HTTP as:
 
 ```json

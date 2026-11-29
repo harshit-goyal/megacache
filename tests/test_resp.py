@@ -7,7 +7,7 @@ import logging
 from megacache.config import Config
 from megacache.engine import CacheEngine
 from megacache.intelligence import CacheIntelligence
-from megacache.resp import MegaCacheRespServer
+from megacache.resp import MegaCacheRespHandler, MegaCacheRespServer
 
 
 class RespClient:
@@ -210,6 +210,19 @@ class RespServerTests(unittest.TestCase):
         self.assertEqual("OK", self.client._read())
         self.assertEqual(b"1", self.client._read())
         self.assertEqual(1, self.client._read())
+
+    def test_error_codes_are_not_hidden_behind_err(self):
+        error = MegaCacheRespHandler._error
+        self.assertEqual(b"-BUSY quota\r\n", error("BUSY quota"))
+        self.assertEqual(
+            b"-TENANTUNAVAILABLE suspended\r\n",
+            error("TENANTUNAVAILABLE suspended"),
+        )
+        self.assertEqual(b"-NOAUTH required\r\n", error("NOAUTH required"))
+        self.assertEqual(b"-ERR unknown command\r\n", error("unknown command"))
+
+    def test_listener_accepts_connection_bursts(self):
+        self.assertGreaterEqual(MegaCacheRespServer.request_queue_size, 128)
 
     def test_unknown_commands_use_bounded_metric_label(self):
         self.authenticate()

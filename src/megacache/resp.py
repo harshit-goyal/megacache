@@ -42,6 +42,10 @@ class RespProtocolError(Exception):
     pass
 
 
+# Messages starting with one of these already carry their RESP error code.
+_ERROR_CODES = ("NOAUTH ", "WRONGPASS ", "BUSY ", "TENANTUNAVAILABLE ")
+
+
 class _SimpleString(str):
     pass
 
@@ -49,6 +53,8 @@ class _SimpleString(str):
 class MegaCacheRespServer(TLSRequestMixin, socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = False
+    # The socketserver default of 5 resets clients that connect in a burst.
+    request_queue_size = 128
 
     def __init__(self, address: tuple, config: Config, engine: StorageBackend):
         self.initialize_transport()
@@ -1513,5 +1519,5 @@ class MegaCacheRespHandler(socketserver.StreamRequestHandler):
     @staticmethod
     def _error(message: str) -> bytes:
         safe = message.replace("\r", " ").replace("\n", " ")
-        prefix = b"-" if safe.startswith(("NOAUTH ", "WRONGPASS ")) else b"-ERR "
+        prefix = b"-" if safe.startswith(_ERROR_CODES) else b"-ERR "
         return prefix + safe.encode("utf-8", "replace") + b"\r\n"

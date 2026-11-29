@@ -102,6 +102,26 @@ class ServerTests(unittest.TestCase):
         status, _ = self.request("GET", "/v1/cache/product%3A1")
         self.assertEqual(404, status)
 
+    def test_entry_without_deadline_is_valid_json(self):
+        self.engine.put("persistent:1", b"value", persistent=True)
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=2)
+        connection.request(
+            "GET",
+            "/v1/cache/persistent%3A1",
+            headers={"Authorization": "Bearer secret"},
+        )
+        response = connection.getresponse()
+        raw = response.read().decode("utf-8")
+        connection.close()
+        self.assertEqual(200, response.status)
+        self.assertNotIn("Infinity", raw)
+        payload = json.loads(raw)
+        self.assertEqual("fresh", payload["state"])
+        self.assertIsNone(payload["expires_in_seconds"])
+
+    def test_listeners_accept_connection_bursts(self):
+        self.assertGreaterEqual(MegaCacheServer.request_queue_size, 128)
+
     def test_lease_protocol(self):
         status, lease = self.request("POST", "/v1/lease/report%3A1")
         self.assertEqual(201, status)
