@@ -22,3 +22,4 @@ dist/
 /sdk/java/**/*.jar
 /sdk/node/node_modules/
 /sdk/node/*.tgz
+/apps/feature-check/build/
