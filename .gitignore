@@ -23,3 +23,9 @@ dist/
 /sdk/node/node_modules/
 /sdk/node/*.tgz
 /apps/feature-check/build/
+/sdk/c/build/
+/sdk/cpp/build/
+/sdk/csharp/**/bin/
+/sdk/csharp/**/obj/
+/apps/feature-check/csharp/bin/
+/apps/feature-check/csharp/obj/

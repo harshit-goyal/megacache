@@ -19,6 +19,9 @@ from megacache.origin import HTTPOrigin, OriginCache, OriginResponse
 from megacache.resp import MegaCacheRespServer
 
 
+SDKS = ("python", "node", "go", "java", "c", "cpp", "csharp")
+
+
 def config():
     return Config(
         host="127.0.0.1",
@@ -59,6 +62,39 @@ def command_for(name):
             ["javac", "-d", str(output)] + sources,
             ["java", "-cp", str(output), "io.megacache.ConformanceTest"],
         ]
+    if name == "c":
+        output = ROOT / "sdk" / "c" / "build"
+        output.mkdir(parents=True, exist_ok=True)
+        binary = str(output / "conformance")
+        source = ROOT / "sdk" / "c"
+        return [
+            [
+                os.environ.get("CC", "cc"), "-std=c99", "-Wall", "-Wextra",
+                "-Wpedantic", "-Werror", "-I", str(source),
+                str(source / "test_conformance.c"), str(source / "megacache.c"),
+                "-o", binary,
+            ],
+            [binary],
+        ]
+    if name == "cpp":
+        output = ROOT / "sdk" / "cpp" / "build"
+        output.mkdir(parents=True, exist_ok=True)
+        binary = str(output / "conformance")
+        source = ROOT / "sdk" / "cpp"
+        return [
+            [
+                os.environ.get("CXX", "c++"), "-std=c++17", "-Wall", "-Wextra",
+                "-Wpedantic", "-Werror", "-I", str(source),
+                str(source / "test_conformance.cpp"), "-pthread", "-o", binary,
+            ],
+            [binary],
+        ]
+    if name == "csharp":
+        project = str(ROOT / "sdk" / "csharp" / "Conformance")
+        return [
+            ["dotnet", "build", project, "-c", "Release", "--nologo", "-v", "quiet"],
+            ["dotnet", "run", "--project", project, "-c", "Release", "--no-build"],
+        ]
     raise ValueError(name)
 
 
@@ -66,15 +102,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--sdk",
-        choices=("all", "python", "node", "go", "java"),
+        choices=("all",) + SDKS,
         default="all",
     )
     args = parser.parse_args()
-    selected = (
-        ("python", "node", "go", "java")
-        if args.sdk == "all"
-        else (args.sdk,)
-    )
+    selected = SDKS if args.sdk == "all" else (args.sdk,)
     traces = []
 
     def transport(origin, path, addresses, headers):
@@ -108,6 +140,8 @@ def main():
             "PYTHONPATH": str(ROOT / "src"),
             "MEGACACHE_CONFORMANCE_HOST": "127.0.0.1",
             "MEGACACHE_CONFORMANCE_PORT": str(server.server_address[1]),
+            "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+            "DOTNET_NOLOGO": "1",
             "MEGACACHE_FIXTURES": str(
                 ROOT / "conformance" / "fixtures" / "commands.tsv"
             ),
@@ -121,6 +155,9 @@ def main():
                 "node": "node",
                 "go": "go",
                 "java": "javac",
+                "c": os.environ.get("CC", "cc"),
+                "cpp": os.environ.get("CXX", "c++"),
+                "csharp": "dotnet",
             }[name]
             if shutil.which(executable) is None:
                 print("{}: SKIPPED (toolchain unavailable)".format(name))
@@ -150,7 +187,8 @@ def main():
         server.server_close()
         thread.join(timeout=2)
         engine.close(1)
-        shutil.rmtree(ROOT / "sdk" / "java" / "build", ignore_errors=True)
+        for name in ("java", "c", "cpp"):
+            shutil.rmtree(ROOT / "sdk" / name / "build", ignore_errors=True)
     return int(failed)
 
 

@@ -142,7 +142,7 @@ func leaseResponseClient(t *testing.T, response string, delay time.Duration) *Cl
 		time.Sleep(delay)
 		_, _ = serverSide.Write([]byte(response))
 	}()
-	t.Cleanup(client.Close)
+	t.Cleanup(func() { _ = client.Close() })
 	return client
 }
 
@@ -273,7 +273,7 @@ func TestTraceparentStateIsRaceSafe(t *testing.T) {
 	clientSide, serverSide := net.Pipe()
 	client.conn = clientSide
 	client.reader = bufio.NewReader(clientSide)
-	t.Cleanup(client.Close)
+	t.Cleanup(func() { _ = client.Close() })
 	go func() {
 		defer serverSide.Close()
 		reader := bufio.NewReader(serverSide)

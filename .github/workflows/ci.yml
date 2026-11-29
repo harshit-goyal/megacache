@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        sdk: [node, go, java]
+        sdk: [node, go, java, csharp, c, cpp]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,6 +46,36 @@ jobs:
         with:
           distribution: temurin
           java-version: "11"
-      - run: cd sdk/go && go test -race ./...
+      - uses: actions/setup-dotnet@v4
+        if: matrix.sdk == 'csharp'
+        with:
+          dotnet-version: "8.0.x"
+      - run: cd sdk/go && go vet ./... && go test -race ./...
         if: matrix.sdk == 'go'
       - run: python conformance/run.py --sdk ${{ matrix.sdk }}
+
+  feature-check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java, python, go, csharp, c, cpp]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        if: matrix.language == 'java'
+        with:
+          distribution: temurin
+          java-version: "11"
+      - uses: actions/setup-go@v5
+        if: matrix.language == 'go'
+        with:
+          go-version: "1.20"
+      - uses: actions/setup-dotnet@v4
+        if: matrix.language == 'csharp'
+        with:
+          dotnet-version: "8.0.x"
+      - run: apps/feature-check/run.sh ${{ matrix.language }}

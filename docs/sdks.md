@@ -1,6 +1,7 @@
 # SDKs and integrations
 
-Version 1.0 supports four dependency-free SDKs:
+Version 1.0 supports seven dependency-free SDKs. For a worked example in each
+language, see [Using MegaCache from your language](sdk-guide.md).
 
 | SDK | Package/source | Minimum runtime | Conformance command |
 |---|---|---:|---|
@@ -8,6 +9,21 @@ Version 1.0 supports four dependency-free SDKs:
 | Node.js | `sdk/node`, `@megacache/client` | Node.js 18 | `python3 conformance/run.py --sdk node` |
 | Go | `sdk/go` module | Go 1.20 | `python3 conformance/run.py --sdk go` |
 | Java | `sdk/java`, `io.megacache:megacache-client` | Java 11 | `python3 conformance/run.py --sdk java` |
+| C# | `sdk/csharp`, `MegaCache.Client` project | .NET 8 | `python3 conformance/run.py --sdk csharp` |
+| C | `sdk/c`, `megacache.h` and `megacache.c` | C99, POSIX | `python3 conformance/run.py --sdk c` |
+| C++ | `sdk/cpp`, header-only `megacache.hpp` | C++17, POSIX | `python3 conformance/run.py --sdk cpp` |
+
+The C and C++ SDKs are deliberately smaller than the other four: they have no
+TLS, no L1 cache, no invalidation-cursor polling, and no trace-context
+provider hook, and they return `fetch` and `status` results as JSON text.
+The sections on L1 coordination, trace-context providers, framework adapters,
+and TLS below describe the Python, Node.js, Go, and Java SDKs. In C and C++,
+`get_or_load` goes straight to the `MC.LEASE` protocol, and a `traceparent`
+can be passed to each `fetch` call.
+
+The C# SDK sits in between: it has TLS, typed `Fetch` results, and a client
+that threads can share, but no L1 cache, no invalidation-cursor polling, no
+trace-context provider hook, and no async API.
 
 All SDKs expose common RESP2 string operations (`PING`, `GET`, `SET`, `MGET`,
 `MSET`, `DEL`, `EXISTS`, `EXPIRE`, and `TTL`) plus `put`, `fetch`, `lease`,
@@ -70,8 +86,21 @@ was unavailable in that environment, so Go has source, shared fixtures, and a
 CI job but was not claimed as locally executed. CI is configured to run the
 same Go conformance test with Go 1.20.
 
+The C and C++ SDKs were added after that release and exercised locally with
+Apple clang 21: conformance, the end-to-end feature checks, and AddressSanitizer
+and UndefinedBehaviorSanitizer builds, plus ThreadSanitizer for C++.
+
+The Go SDK was first executed locally later, with Go 1.27 and with the Go 1.20
+toolchain for `go vet`: its tests had a compile error (`t.Cleanup(client.Close)`),
+which was fixed, and conformance, `go test -race`, and the feature checks then
+passed. The C# SDK was added at the same time and exercised with the .NET 11
+SDK building for `net8.0`: conformance, the feature checks, and TLS against a
+server using a private certificate authority (accepted with `TlsCaFile`,
+refused without it and with a mismatched server name).
+
 ## TLS
 
-Every SDK verifies certificates and hostnames and requires TLS 1.2 or newer
+The Python, Node.js, Go, Java, and C# SDKs verify certificates and hostnames and require TLS 1.2 or newer
 where the standard runtime exposes that control. None exposes an
-`insecure_skip_verify` option.
+`insecure_skip_verify` option. The C and C++ SDKs do not implement TLS; use
+them on a trusted network or behind a TLS-terminating proxy.

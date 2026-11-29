@@ -52,8 +52,9 @@ related keys stale. MegaCache makes the safe path explicit:
   PostgreSQL, MySQL, and MongoDB adapters without pretending to bundle their
   network clients.
 - **Zero runtime dependencies** keeps deployment and auditing simple.
-- **Four supported SDKs** share RESP2 semantics, typed errors, bounded local
-  caches, request coalescing, and trace-context hooks.
+- **Seven supported SDKs** (Python, Node.js, Go, Java, C#, C, C++) share RESP2
+  semantics, typed errors, and lease-coordinated loading; the first four add
+  bounded local caches and trace-context hooks, and all but C and C++ have TLS.
 - **Optional cache intelligence** uses bounded counters and transparent
   formulas—no ML claims, runtime dependencies, untrusted expressions, or
   unbounded key labels.
@@ -149,9 +150,11 @@ with MegaCacheClient() as cache:
     )
 ```
 
-Node.js 18+, Go 1.20+, and Java 11+ clients expose the same RESP2 and
-MegaCache operation set. Run all locally available conformance suites with
-`make conformance`.
+Node.js 18+, Go 1.20+, Java 11+, .NET 8+, C99, and C++17 clients expose the same RESP2
+and MegaCache operation set; see
+[Using MegaCache from your language](docs/sdk-guide.md). Run all locally
+available conformance suites with `make conformance`, and the end-to-end
+feature checks with `apps/feature-check/run.sh`.
 
 ## Safe refresh protocol
 
@@ -298,6 +301,7 @@ clients.
 - [Architecture and guarantees](docs/architecture.md)
 - [Operations and deployment](docs/operations.md)
 - [Implementation roadmap](docs/roadmap.md)
+- [Using MegaCache from your language](docs/sdk-guide.md)
 - [SDKs and framework integrations](docs/sdks.md)
 - [Cache intelligence](docs/intelligence.md)
 - [Self-hosted managed control plane](docs/control-plane.md)
